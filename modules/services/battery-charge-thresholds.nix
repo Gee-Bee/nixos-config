@@ -4,12 +4,16 @@ let
   cfg = config.services.battery-charge-thresholds;
   batDir = "/sys/class/power_supply/${cfg.battery}";
 
-  setThresholds = pkgs.writers.writeFish "set-battery-thresholds" ''
-    # Reset stop to 100 first so kernel never rejects start > current_stop when raising thresholds.
-    echo 100 > "${batDir}/charge_control_end_threshold"
-    echo ${toString cfg.start} > "${batDir}/charge_control_start_threshold"
-    echo ${toString cfg.stop} > "${batDir}/charge_control_end_threshold"
-  '';
+  setThresholds = pkgs.writeShellApplication {
+    name = "set-battery-thresholds";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      # Reset stop to 100 first so kernel never rejects start > current_stop when raising thresholds.
+      echo 100 > "${batDir}/charge_control_end_threshold"
+      echo ${toString cfg.start} > "${batDir}/charge_control_start_threshold"
+      echo ${toString cfg.stop} > "${batDir}/charge_control_end_threshold"
+    '';
+  };
 in
 {
   options.services.battery-charge-thresholds = {
@@ -28,7 +32,7 @@ in
 
       serviceConfig = {
         Type = "oneshot";
-        ExecStart = setThresholds;
+        ExecStart = lib.getExe setThresholds;
       };
     };
   };

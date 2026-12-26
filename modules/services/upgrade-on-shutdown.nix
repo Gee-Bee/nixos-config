@@ -1,19 +1,26 @@
 { config, pkgs, lib, primaryUser, ... }:
 
 let
-  upgradeScript = pkgs.writers.writeFishBin "upgrade-on-shutdown" ''
-    # Trailing slash checks the /nix/store target mtime rather than the /run symlink created on every boot.
-    test -n (${pkgs.findutils}/bin/find /run/current-system/ -maxdepth 0 -mtime -7); and exit 0
-    test -d "${config.repos.nixos.dir}"; or exit 1
+  upgradeScript = pkgs.writeShellApplication {
+    name = "upgrade-on-shutdown";
+    runtimeInputs = [ pkgs.findutils pkgs.util-linux pkgs.git pkgs.nix ];
+    text = ''
+      # Check the /nix/var/nix/profiles/system symlink itself (no -L, no trailing slash):
+      # its mtime records the last new generation, while /nix/store paths all have 1970 mtimes.
+      # Assigning to a variable means a failed `find` aborts the script under set -e.
+      recentProfile=$(find /nix/var/nix/profiles/system -maxdepth 0 -mtime -7)
+      [ -z "$recentProfile" ] || exit 0
 
-    cd "${config.repos.nixos.dir}"
-    # Run as primaryUser so nix's libgit2 ownership check passes and Git commits keep user permissions.
-    ${pkgs.util-linux}/bin/runuser -u ${primaryUser} -- \
-      ${pkgs.nix}/bin/nix flake update --commit-lock-file; or exit 1
+      [ -d "${config.repos.nixos.dir}" ]
 
-    # path:. bypasses libgit2 repository ownership checks when nixos-rebuild runs as root.
-    ${config.system.build.nixos-rebuild}/bin/nixos-rebuild boot --flake path:.
-  '';
+      cd "${config.repos.nixos.dir}"
+      # Run as primaryUser so nix's libgit2 ownership check passes and Git commits keep user permissions.
+      runuser -u ${primaryUser} -- nix flake update --commit-lock-file
+
+      # path:. bypasses libgit2 repository ownership checks when nixos-rebuild runs as root.
+      ${config.system.build.nixos-rebuild}/bin/nixos-rebuild boot --flake path:.
+    '';
+  };
 in
 {
   options.services.upgrade-on-shutdown.enable =
@@ -23,7 +30,6 @@ in
     # Weekly rebuild at shutdown is acceptable on a docked workstation — deliberately ExecStop, not a timer.
     systemd.services.upgrade-on-shutdown = {
       description = "NixOS Flake Upgrade on Shutdown";
-      path = [ pkgs.git pkgs.nix ];
       after = [ "network-online.target" ];
       wants = [ "network-online.target" ];
       before = [ "shutdown.target" "reboot.target" "poweroff.target" ];
