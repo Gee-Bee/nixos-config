@@ -1,0 +1,44 @@
+[shell]
+polkit_agent = true
+
+[location]
+address = "Poznań, Poland" # geocode city so sunrise/sunset adjust seasonally without IP geolocation
+
+[bar.default]
+auto_hide = true
+reserve_space = false
+show_on_workspace_switch = false
+
+# Generate matching color schemes on day/night theme switches.
+# Verify valid template IDs with: `noctalia theme --list-templates`
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["labwc", "gtk3", "gtk4", "umbriel", "luciole", "qt"]
+enable_community_templates = true
+community_ids = [
+  # Opaque M3 status bar (figure-ground separation under foot alpha = 0.7) synced with day/night mode
+  "tmux",
+  "vscode",
+  "pywalfox",
+  "chromium-based",
+]
+
+# Renders both palettes; foot switches between them on a signal
+[theme.templates.user.foot]
+input_path = "/etc/xdg/noctalia/foot-theme.ini"
+output_path = "$XDG_CONFIG_HOME/foot/themes/noctalia-dual"
+post_hook = "case {{ mode }} in light) s=USR2;; *) s=USR1;; esac; pkill -$s -x foot || true"
+
+[nightlight]
+enabled = true # enable wlr-gamma-control warm shift following [location] sunrise/sunset
+
+[brightness]
+enable_ddcutil = true # enable background DDC/CI discovery for external monitors
+enable_scheduled_brightness = true # ramp brightness 30 min before sunrise/sunset without locking manual sliders
+scheduled_day_brightness = 0.80 # override default 1.0 to avoid glare on modern external panels
+scheduled_night_brightness = 0.3 # override default 0.5 for a dark room
+
+[brightness.monitor.LVDS-1]
+# Eye comfort: ~190 nits day / ~135 nits night on this 270-nit panel
+scheduled_day_brightness = 0.70
+scheduled_night_brightness = 0.5
