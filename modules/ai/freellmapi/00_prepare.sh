@@ -1,5 +1,7 @@
-# Prepare per-host freellmapi runtime secrets and the FREEAPI_CONFIG_PATH JSON before container boot.
-# Usage: freellmapi-prepare.sh <keys.yaml> <out.json> <env.file> <admin_pass.file> [platforms_json]
+# Execution stage: systemd ExecStartPre for freellmapi.service, i.e. before `docker-compose up`, so the container boots with everything it needs.
+# Offline by design: it only reads ai-keys.yaml and writes local files, so a start works without network.
+# Manages the per-host state the gateway reads at boot: .env (ENCRYPTION_KEY), admin-password, and config.json (FREEAPI_CONFIG_PATH).
+# Usage: freellmapi-prepare <keys.yaml> <out.json> <env.file> <admin_pass.file> [platforms_json]
 # ai-keys.yaml top-level keys are named after freellmapi platforms (google, cloudflare, openrouter, zhipu, nvidia, radeon);
 # cloudflare entries are {account_id, api_key} maps, every other platform is a flat list of key strings.
 keys_yaml=$1

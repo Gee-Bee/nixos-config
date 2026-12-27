@@ -9,6 +9,11 @@
   curl -fsS http://127.0.0.1:4000/api/ping
 */
 
+/* Audit the model sync without changing anything (same script the timer runs, but read-only):
+  freellmapi-models-sync --dry-run
+  cat ~/.local/state/freellmapi/models-sync/latest.log
+*/
+
 /* Reference catalogs for discovering new providers (then add them to allowedPlatforms and ai-keys.yaml):
   https://github.com/nejib1/Free-LLM
   https://github.com/mnfst/awesome-free-llm-apis
@@ -47,7 +52,7 @@ let
   envFile = "${stateDir}/.env";
   adminPasswordFile = "${stateDir}/admin-password";
 
-  # Allowlist of platforms this gateway may run keys for; prepare.sh filters ai-keys.yaml through it and sync.sh fails on any enabled key outside it.
+  # Allowlist of platforms this gateway may run keys for; 00_prepare.sh filters ai-keys.yaml through it and 01_keys-sync.sh fails on any enabled key outside it.
   allowedPlatforms = [ "google" "cloudflare" "openrouter" "zhipu" "nvidia" "radeon" ];
   allowedPlatformsJson = lib.escapeShellArg (builtins.toJSON allowedPlatforms);
 
@@ -81,13 +86,26 @@ let
   prepareScript = pkgs.writeShellApplication {
     name = "freellmapi-prepare";
     runtimeInputs = [ pkgs.coreutils pkgs.jq pkgs.yq-go ];
-    text = builtins.readFile ./prepare.sh;
+    text = builtins.readFile ./00_prepare.sh;
   };
 
-  syncScript = pkgs.writeShellApplication {
-    name = "freellmapi-sync";
+  # auth-lib.sh is concatenated instead of sourced so shellcheck sees the helpers in the same script.
+  keysSyncScript = pkgs.writeShellApplication {
+    name = "freellmapi-keys-sync";
     runtimeInputs = [ pkgs.coreutils pkgs.curl pkgs.jq ];
-    text = builtins.readFile ./sync.sh;
+    text = builtins.concatStringsSep "\n" [
+      (builtins.readFile ./auth-lib.sh)
+      (builtins.readFile ./01_keys-sync.sh)
+    ];
+  };
+
+  modelsSyncScript = pkgs.writeShellApplication {
+    name = "freellmapi-models-sync";
+    runtimeInputs = [ pkgs.coreutils pkgs.curl pkgs.docker pkgs.jq pkgs.libnotify pkgs.systemd ];
+    text = builtins.concatStringsSep "\n" [
+      (builtins.readFile ./auth-lib.sh)
+      (builtins.readFile ./02_models-sync.sh)
+    ];
   };
 in
 {
@@ -98,7 +116,10 @@ in
   };
 
   config = {
-    # sync.sh reconciles keys after start and deletes stale sync:* rows removed from ai-keys.yaml; manual and "disabled" rows stay untouched.
+    # Interactive entry point for auditing the model sync; the units below run it unattended.
+    environment.systemPackages = [ modelsSyncScript ];
+
+    # 01_keys-sync.sh reconciles keys after start and deletes stale sync:* rows removed from ai-keys.yaml; manual and "disabled" rows stay untouched.
     systemd.user.services.freellmapi = {
       after = [ "docker.service" ];
       wants = [ "docker.service" ];
@@ -108,7 +129,7 @@ in
       serviceConfig = {
         ExecStartPre = "${lib.getExe prepareScript} ${providerKeysFile} ${configJson} ${envFile} ${adminPasswordFile} ${allowedPlatformsJson}";
         ExecStart = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} up --remove-orphans";
-        ExecStartPost = "${lib.getExe syncScript} http://${backendAddr} ${adminPasswordFile} ${masterKeyFile} ${configJson} ${allowedPlatformsJson}";
+        ExecStartPost = "${lib.getExe keysSyncScript} http://${backendAddr} ${adminPasswordFile} ${masterKeyFile} ${configJson} ${allowedPlatformsJson}";
         ExecStop = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} down";
         TimeoutStartSec = "3min";
         Restart = "on-failure";
@@ -128,6 +149,30 @@ in
       after = [ "freellmapi.service" ];
       serviceConfig.ExecStart =
         "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=30min ${backendAddr}";
+    };
+
+    # 02_models-sync.sh runs against the public port so its probes also keep freellmapi-proxy's idle timer alive.
+    systemd.user.services.freellmapi-models-sync = {
+      after = [ "freellmapi.service" ];
+      partOf = [ "freellmapi.service" ];
+      wantedBy = [ "freellmapi.service" ];
+      environment.DOCKER_HOST = "unix://%t/docker.sock";
+      serviceConfig = {
+        Type = "oneshot";
+        # ExecCondition belongs to [Service]: in [Unit] systemd ignores it and the script runs against a stopped gateway.
+        ExecCondition = "${pkgs.systemd}/bin/systemctl --user is-active --quiet freellmapi.service";
+        ExecStart = "${lib.getExe modelsSyncScript} --apply";
+        # 30min: probe_tools and probe_reachability allow 60s each, so a full --force pass over every managed and catalog row must not be killed mid-pass.
+        TimeoutStartSec = "30min";
+      };
+    };
+
+    systemd.user.timers.freellmapi-models-sync = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnCalendar = "hourly";
+        Persistent = false;
+      };
     };
   };
 }
