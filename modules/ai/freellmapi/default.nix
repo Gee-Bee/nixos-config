@@ -3,9 +3,17 @@
   curl -fsS http://127.0.0.1:4000/api/ping
 */
 
-/* Update image:
-  docker pull ghcr.io/tashfeenahmed/freellmapi:latest
-  systemctl --user restart freellmapi
+/* Update image (pinned to v0.16.87; flake update does not touch Docker images):
+  Edit the image tag in composeFile below, then reload:
+  systemctl --user stop freellmapi
+  curl -fsS http://127.0.0.1:4000/api/ping
+*/
+
+/* Reference catalogs for discovering new providers (then add them to allowedPlatforms and ai-keys.yaml):
+  https://github.com/nejib1/Free-LLM
+  https://github.com/mnfst/awesome-free-llm-apis
+  https://github.com/open-free-llm-api/awesome-freellm-apis
+  https://github.com/amardeeplakshkar/awesome-free-llm-apis
 */
 
 /* Simple backup (no sudo needed in rootless Docker):
@@ -20,15 +28,9 @@
 */
 
 /* Non-declarative UI settings in http://freellmapi.localhost:4000:
-  - Global Routing strategy: "Manual" (required for drag handles to appear).
+  - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; OpenCode uses freellmapi/auto and explore uses freellmapi/auto:fast).
   - Compression: "lossless" (never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
-  - 5 chains (all Start empty / Curated, NO keyword rules — rules match model_id only, not platform):
-    Use the top-table "On" switch (per-chain), NOT "In chain" (global Default) or "Don't merge this copy".
-    1. private-heavy (plan, Manual): Google 4-hydrogen (Tools ON, Context 1048576, 5/20/250k) -> 3.8-flash -> 3.6-flash.
-    2. private (Active/default, Manual): Google 3-flash-preview -> 3.6 -> 3.7 -> 3.5 -> Cloudflare (GPT Oss 120B [CF row only], Llama 4 Scout, Mistral Small 3.1 24B, Qwen 3.8 27B last due to high Neuron cost) -> Google 3.8 -> 4-hydrogen. No Flash-Lite.
-    3. private-fast (explore, Manual): Google 3.1-flash-lite -> 3.5-flash-lite (no Cloudflare).
-    4. nonprivate (new session for research/OSS, Balanced): Tools + 128K+ -> Enable all, then disable google/cloudflare/silvr. Re-enable non-private rows on merged models if desired.
-    5. testing (Manual): empty slot for ad-hoc single-model tests.
+  - One-time cleanup in the Default chain: turn off Cloudflare "Mistral Small 3.1" (400 ThinkChunk error) and Cloudflare "Llama 4 Scout" (returns empty completions).
 */
 { config, lib, pkgs, primaryUser, ... }:
 
@@ -45,10 +47,15 @@ let
   envFile = "${stateDir}/.env";
   adminPasswordFile = "${stateDir}/admin-password";
 
+  # Allowlist of platforms this gateway may run keys for; prepare.sh filters ai-keys.yaml through it and sync.sh fails on any enabled key outside it.
+  allowedPlatforms = [ "google" "cloudflare" "openrouter" "zhipu" "nvidia" "radeon" ];
+  allowedPlatformsJson = lib.escapeShellArg (builtins.toJSON allowedPlatforms);
+
   composeFile = pkgs.writeText "freellmapi-compose.yml" ''
     services:
       freellmapi:
-        image: ghcr.io/tashfeenahmed/freellmapi:latest
+        # Pinned so a reload cannot silently change routing behaviour; bump the tag here when updating.
+        image: ghcr.io/tashfeenahmed/freellmapi:v0.16.87
         container_name: freellmapi
         # In rootless Docker, container UID 0 maps to the host user for directory traversal; the entrypoint drops to UID 1000, so config.json is 0644 inside the 0700 stateDir.
         user: "0:0"
@@ -59,6 +66,8 @@ let
           - "${envFile}"
         environment:
           FREEAPI_CONFIG_PATH: "/run/freellmapi/config.json"
+          # Key health is judged from real traffic; skip background probe requests to the free tiers.
+          COOLDOWN_PROBE_DISABLED: "1"
         volumes:
           - "freellmapi-data:/app/server/data"
           - "${configJson}:/run/freellmapi/config.json:ro"
@@ -89,10 +98,6 @@ in
   };
 
   config = {
-    /* Update image (flake update does not touch Docker images):
-       docker pull ghcr.io/tashfeenahmed/freellmapi:latest
-       systemctl --user restart freellmapi
-    */
     # sync.sh reconciles keys after start and deletes stale sync:* rows removed from ai-keys.yaml; manual and "disabled" rows stay untouched.
     systemd.user.services.freellmapi = {
       after = [ "docker.service" ];
@@ -101,9 +106,9 @@ in
       environment.DOCKER_HOST = "unix://%t/docker.sock";
       path = [ pkgs.docker pkgs.docker-compose ];
       serviceConfig = {
-        ExecStartPre = "${lib.getExe prepareScript} ${providerKeysFile} ${configJson} ${envFile} ${adminPasswordFile}";
+        ExecStartPre = "${lib.getExe prepareScript} ${providerKeysFile} ${configJson} ${envFile} ${adminPasswordFile} ${allowedPlatformsJson}";
         ExecStart = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} up --remove-orphans";
-        ExecStartPost = "${lib.getExe syncScript} http://${backendAddr} ${adminPasswordFile} ${masterKeyFile} ${configJson}";
+        ExecStartPost = "${lib.getExe syncScript} http://${backendAddr} ${adminPasswordFile} ${masterKeyFile} ${configJson} ${allowedPlatformsJson}";
         ExecStop = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} down";
         TimeoutStartSec = "3min";
         Restart = "on-failure";

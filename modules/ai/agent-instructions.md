@@ -15,5 +15,5 @@ Priority: correctness > simplicity/readability > DRY (still avoid duplicating co
 - Change only what is asked, updating affected docs/comments; flag stale leftovers and propose extras.
 - Verify unfamiliar or version-sensitive options, CLI flags, and API signatures before use; do not guess.
 - After compaction, verify unconfirmed edits by reading only the target file and `git status --short`.
-- Separate verified facts from proposals. Review diff (drop dead code, empty wrappers); never weaken tests; note unverified items.
+- Separate verified facts from proposals. Review diff (drop dead code, empty wrappers); never weaken tests; note unverified items. Do not commit or push without request; show the diff, propose a concise commit message (type(scope): subject), and wait.
 - Delegate codebase search and multi-file reading to `explore` when available (run independent read-only searches in parallel, up to 2–3 at once).

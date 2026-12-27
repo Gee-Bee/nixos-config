@@ -1,9 +1,10 @@
-# Reconcile a running freellmapi instance after start: wait for /api/ping, export the client api-key file for local harnesses, and delete stale sync:* rows removed from ai-keys.yaml.
-# Usage: freellmapi-sync.sh <base_url_without_v1> <admin_pass.file> <api_key_out.file> <config.json>
+# Reconcile a running freellmapi instance after start: wait for /api/ping, export the client api-key file for local harnesses, delete stale sync:* rows removed from ai-keys.yaml, and assert every enabled key stays on an allowlisted platform.
+# Usage: freellmapi-sync.sh <base_url_without_v1> <admin_pass.file> <api_key_out.file> <config.json> [platforms_json]
 base="${1%/}"
 admin_pass=$2
 api_key_out=$3
 config_json=$4
+platforms_json="${5:-}"
 
 tmpdir=""
 tmp_key=""
@@ -99,6 +100,15 @@ delete_stale_sync_keys() {
   done <<< "$stale_ids"
 }
 
+# Guard against keys enabled through the UI on platforms this instance is not allowed to run.
+assert_allowed_platforms() {
+  local keys="$tmpdir/final-keys.json" extra
+  http_ok "keys list" "$keys" -H "@$tmpdir/auth.hdr" "$base/api/keys"
+  extra="$(jq -r --argjson allowed "$platforms_json" \
+    '[.[] | select(.enabled).platform] - $allowed | unique | join(" ")' "$keys")"
+  [ -z "$extra" ] || fail "platforms not allowed in this instance: $extra"
+}
+
 main() {
   umask 077
   tmpdir="$(mktemp -d)"
@@ -106,6 +116,9 @@ main() {
   login
   write_client_api_key
   delete_stale_sync_keys
+  if [ -n "$platforms_json" ]; then
+    assert_allowed_platforms
+  fi
   echo "freellmapi-sync: updated (removed=$removed)"
 }
 

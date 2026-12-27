@@ -1,9 +1,12 @@
 # Prepare per-host freellmapi runtime secrets and the FREEAPI_CONFIG_PATH JSON before container boot.
-# Usage: freellmapi-prepare.sh <keys.yaml> <out.json> <env.file> <admin_pass.file>
+# Usage: freellmapi-prepare.sh <keys.yaml> <out.json> <env.file> <admin_pass.file> [platforms_json]
+# ai-keys.yaml top-level keys are named after freellmapi platforms (google, cloudflare, openrouter, zhipu, nvidia, radeon);
+# cloudflare entries are {account_id, api_key} maps, every other platform is a flat list of key strings.
 keys_yaml=$1
 out_json=$2
 env_file=$3
 admin_pass_file=$4
+platforms_json="${5:-}"
 
 state_dir="$(dirname "$out_json")"
 tmp_json=""
@@ -45,21 +48,19 @@ render_config_json() {
   # 0644 lets the container's non-root node user (UID 1000) read the :ro bind mount; the 0700 state dir still protects it on the host.
   chmod 644 "$tmp_json"
 
+  local -a platform_args=(--argjson platforms "${platforms_json:-null}")
+
   # Cloudflare account IDs are numeric; force a string tag so yq keeps them as text for the "<account>:<token>" key.
-  yq -o=json '(.cloudflare_accounts[]?.account_id) tag = "!!str"' "$keys_yaml" \
-    | jq --rawfile admin_pw "$admin_pass_file" '
-        def platform_of($name):
-          if $name == "gemini_keys" then "google"
-          elif $name == "zai_keys" then "zhipu"
-          elif $name == "cloudflare_accounts" then "cloudflare"
-          elif ($name | endswith("_keys")) then ($name | rtrimstr("_keys"))
-          else null
-          end;
+  yq -o=json '(.cloudflare[]?.account_id) tag = "!!str"' "$keys_yaml" \
+    | jq --rawfile admin_pw "$admin_pass_file" "${platform_args[@]}" '
+        # When a platform allowlist is passed, keys on any other platform are dropped before they reach the DB.
+        def allowed($platform):
+          if $platforms == null then true else ($platform | IN($platforms[])) end;
 
         def trim: gsub("^\\s+|\\s+$"; "");
 
-        def values_of($name; $value):
-          if $name == "cloudflare_accounts" then
+        def values_of($platform; $value):
+          if $platform == "cloudflare" then
             [ $value[]?
               | (.account_id // "" | tostring | trim) as $account
               | (.api_key // "" | tostring | trim) as $token
@@ -74,10 +75,9 @@ render_config_json() {
 
         [
           to_entries[]
-          | .key as $name
-          | (platform_of($name)) as $platform
-          | select($platform != null)
-          | values_of($name; .value) as $values
+          | .key as $platform
+          | select(allowed($platform))
+          | values_of($platform; .value) as $values
           | ($values | to_entries[]
               | {
                   platform: $platform,
