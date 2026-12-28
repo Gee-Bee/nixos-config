@@ -25,9 +25,10 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    /* Freebuff CLI and Desktop are separate, independently-versioned release trains (no flake).
-       Bump: edit the version in the URL, then `nix flake update <name>`. Check versions with: 
-       git ls-remote --tags https://github.com/CodebuffAI/codebuff-community | grep freebuff | awk '{print $2}' | sort -V
+    /* Update pins not handled by `nix flake update` (Freebuff URLs + freellmapi image.json):
+       nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
+       The script rewrites the Freebuff URLs; re-resolve just those two inputs afterwards:
+       nix flake update freebuff-cli-src freebuff-desktop-src
     */
     freebuff-cli-src = {
       url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.39/freebuff-linux-x64-baseline.tar.gz";

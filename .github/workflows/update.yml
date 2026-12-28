@@ -1,0 +1,31 @@
+name: update
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - run: nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
+      - run: nix flake update
+      - run: bash scripts/update/check-cache.sh t530 && bash scripts/update/check-cache.sh t530i
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git switch -c update-pins
+          git add flake.nix flake.lock modules/ai/freellmapi/image.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: update pins"
+          git push --force origin update-pins
+          [[ -n $(gh pr list --state open --head update-pins --json number --jq '.[].number') ]] ||
+            gh pr create --fill --base main --head update-pins
