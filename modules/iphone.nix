@@ -8,6 +8,9 @@
     package = pkgs.usbmuxd;
   };
 
+  # Cold-loading apple-mfi-fastcharge reprobes the USB device mid-usbmuxd handshake (LIBUSB_ERROR_NO_DEVICE); see LKML "[RFC PATCH] USB: core: emit a device-level modalias".
+  boot.blacklistedKernelModules = [ "apple-mfi-fastcharge" ];
+
   # Priority 70 is mandatory: uaccess ACLs are applied by systemd's 73-seat-late.rules;
   # services.udev.extraRules runs at 99-local.rules (too late), breaking rootless usbreset.
   services.udev.packages = [
@@ -15,7 +18,6 @@
       name = "iphone-udev-rules";
       destination = "/etc/udev/rules.d/70-iphone.rules";
       text = ''
-        ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="apple_mfi_fastcharge*", ATTR{charge_type}="Fast"
         ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", TAG+="uaccess"
       '';
     })
@@ -41,6 +43,9 @@
           case "$line" in *VolumeAdded*)
             udid=$(${pkgs.libimobiledevice}/bin/idevice_id -l | head -n1)
             [ -z "$udid" ] && continue # ignore stale events if unplugged before read
+
+            # gio mount exits 2 both on errors and when already mounted; check the DCIM mountpoint directly.
+            [ -d "''${XDG_RUNTIME_DIR}/gvfs/afc:host=$udid" ] && continue
 
             # Unlocked: mounts DCIM immediately (also drains duplicate VolumeAdded events after usbreset)
             ${pkgs.glib}/bin/gio mount "afc://$udid/" 2>/dev/null && continue
