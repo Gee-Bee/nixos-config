@@ -3,8 +3,8 @@
   curl -fsS http://127.0.0.1:4000/api/ping
 */
 
-/* Update image (pinned to v0.16.87; flake update does not touch Docker images):
-  Edit the image tag in composeFile below, then reload:
+/* Update image (pinned by digest in ./image.json; flake update does not touch Docker images):
+  nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
   systemctl --user stop freellmapi
   curl -fsS http://127.0.0.1:4000/api/ping
 */
@@ -56,11 +56,19 @@ let
   allowedPlatforms = [ "google" "cloudflare" "openrouter" "zhipu" "nvidia" "radeon" ];
   allowedPlatformsJson = lib.escapeShellArg (builtins.toJSON allowedPlatforms);
 
+  # Image pulled at build time from the digest in ./image.json and loaded into Docker by loadImage below, so the gateway starts offline.
+  apiImage = pkgs.dockerTools.pullImage (lib.importJSON ./image.json);
+
+  loadImage = pkgs.writeShellScript "freellmapi-load" ''
+    ${pkgs.docker}/bin/docker image inspect ${apiImage.imageName}:${apiImage.imageTag} >/dev/null 2>&1 ||
+      ${pkgs.docker}/bin/docker load -i ${apiImage}
+  '';
+
   composeFile = pkgs.writeText "freellmapi-compose.yml" ''
     services:
       freellmapi:
-        # Pinned so a reload cannot silently change routing behaviour; bump the tag here when updating.
-        image: ghcr.io/tashfeenahmed/freellmapi:v0.16.87
+        # Pinned so a reload cannot silently change routing behaviour; bump the tag in ./image.json when updating.
+        image: ${apiImage.imageName}:${apiImage.imageTag}
         container_name: freellmapi
         # In rootless Docker, container UID 0 maps to the host user for directory traversal; the entrypoint drops to UID 1000, so config.json is 0644 inside the 0700 stateDir.
         user: "0:0"
@@ -127,7 +135,10 @@ in
       environment.DOCKER_HOST = "unix://%t/docker.sock";
       path = [ pkgs.docker pkgs.docker-compose ];
       serviceConfig = {
-        ExecStartPre = "${lib.getExe prepareScript} ${providerKeysFile} ${configJson} ${envFile} ${adminPasswordFile} ${allowedPlatformsJson}";
+        ExecStartPre = [
+          "${lib.getExe prepareScript} ${providerKeysFile} ${configJson} ${envFile} ${adminPasswordFile} ${allowedPlatformsJson}"
+          "${loadImage}"
+        ];
         ExecStart = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} up --remove-orphans";
         ExecStartPost = "${lib.getExe keysSyncScript} http://${backendAddr} ${adminPasswordFile} ${masterKeyFile} ${configJson} ${allowedPlatformsJson}";
         ExecStop = "${pkgs.docker-compose}/bin/docker-compose -p freellmapi -f ${composeFile} down";

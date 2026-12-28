@@ -1,0 +1,7 @@
+{
+  "imageName": "ghcr.io/tashfeenahmed/freellmapi",
+  "imageDigest": "sha256:2288897b7c8b7303b3a76803817fc970ebb68386b76e1ea38e5969d63783bea2",
+  "hash": "sha256-1WO4RkrR3cqwPXyExfRdINo7DR+6+k8+Zy3Qy1ak62E=",
+  "finalImageName": "ghcr.io/tashfeenahmed/freellmapi",
+  "finalImageTag": "v0.16.87"
+}
