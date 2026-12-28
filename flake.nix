@@ -12,7 +12,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Provides opencode; packages expose a single hard-coded version per
+    # Provides pi and qwen-code; packages expose a single hard-coded version per
     # commit, bumped by `nix flake lock --update-input llm-agents`.
     # Do not add nixpkgs.follows: cache.numtide.com is keyed on its own nixpkgs revision.
     llm-agents.url = "github:numtide/llm-agents.nix";

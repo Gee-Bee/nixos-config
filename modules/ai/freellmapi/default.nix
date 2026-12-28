@@ -33,7 +33,7 @@
 */
 
 /* Non-declarative UI settings in http://freellmapi.localhost:4000:
-  - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; OpenCode uses freellmapi/auto and explore uses freellmapi/auto:fast).
+  - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; pi and qwen use auto and auto:fast).
   - Compression: "lossless" (never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
   - One-time cleanup in the Default chain: turn off Cloudflare "Mistral Small 3.1" (400 ThinkChunk error) and Cloudflare "Llama 4 Scout" (returns empty completions).
 */
