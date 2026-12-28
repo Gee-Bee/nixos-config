@@ -1,6 +1,7 @@
 name: update
 on:
   schedule:
+    # Weekly on Monday at 03:00 UTC (matches the 7-day cadence in upgrade-on-shutdown).
     - cron: "0 3 * * 1"
   workflow_dispatch: {}
 
@@ -12,18 +13,42 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: cachix/install-nix-action@v31
-      - run: nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
-      - run: nix flake update
-      - run: bash scripts/update/check-cache.sh t530 && bash scripts/update/check-cache.sh t530i
-      - env:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+
+      # Single source of truth for everything `nix flake update` cannot update on its own.
+      - name: Update non-flake pins
+        run: nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
+
+      - name: Update flake inputs
+        run: nix flake update
+
+      # Free ~25 GB of preinstalled runner SDKs so two full NixOS closures (including pinned OCI images)
+      # fit comfortably inside the ephemeral VM disk.
+      - name: Free runner disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+
+      # Real `nix build` with a strict timeout replaces fragile `--dry-run` name regexes:
+      # it proves the configuration actually builds end-to-end and fails the job if heavy
+      # packages (kernel, Qt, LLVM, Rust) miss binary caches and start compiling from source.
+      - name: Build t530 toplevel
+        timeout-minutes: 15
+        run: nix build --no-link --accept-flake-config "path:.#nixosConfigurations.t530.config.system.build.toplevel"
+
+      # Run t530i immediately after t530 in the same job so it reuses the populated /nix/store
+      # and only fetches/builds the host delta.
+      - name: Build t530i toplevel
+        timeout-minutes: 8
+        run: nix build --no-link --accept-flake-config "path:.#nixosConfigurations.t530i.config.system.build.toplevel"
+
+      - name: Open or update update-pins PR
+        env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
           git switch -c update-pins
-          git add flake.nix flake.lock modules/ai/freellmapi/image.json
+          git add -A
           git diff --cached --quiet && exit 0
           git commit -m "chore: update pins"
           git push --force origin update-pins
