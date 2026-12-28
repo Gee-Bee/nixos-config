@@ -7,7 +7,8 @@ let
 in
 {
   systemd.user.tmpfiles.rules = [
-    "L+ %h/.config/opencode/AGENTS.md - - - - ${instructionsFile}"
+    "L+ %h/.config/pi/AGENTS.md - - - - ${instructionsFile}"
+    "L+ %h/.config/qwen/QWEN.md - - - - ${instructionsFile}"
     "L+ %h/.AGENTS.md - - - - ${instructionsFile}" # Freebuff reads ~/.AGENTS.md
     "L+ %h/.gemini/AGENTS.md - - - - ${instructionsFile}" # agy reads ~/.gemini/AGENTS.md
   ];
