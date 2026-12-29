@@ -62,5 +62,6 @@
     ffmpeg
     pwvucontrol
     safeeyes
+    go gopls
   ];
 }

@@ -6,7 +6,9 @@ let
   # From the input's packages output (not the overlay) so it substitutes from its binary cache.
   llmAgentsPackages = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 
-  # pig: PIG_CODING_AGENT_DIR="$HOME/.config/pi" nix run github:Pi-in-Go/PiG
+  /* pig alternative;
+    PIG_CODING_AGENT_DIR="$HOME/.config/pi" PI_CODING_AGENT_SESSION_DIR="$HOME/.local/state/pi/sessions" nix run github:Pi-in-Go/PiG
+  */
   piModels = pkgs.writeText "pi-models.json" (builtins.toJSON {
     providers.freellmapi = {
       baseUrl = gw.baseUrl;

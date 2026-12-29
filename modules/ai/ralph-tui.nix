@@ -1,0 +1,63 @@
+/* Workflow: copy prd.json, run, paste the clipboard (diff + tests) into the reviewer chat.
+   Fix round: copy the new prd.json and run again (the base commit is kept).
+   When accepted, squash all WIP commits into one, then push (never before).
+  ralph-tui-paste
+  ralph-tui-paste --no-tui
+  ralph-tui-squash "feat: message"
+*/
+{ pkgs, llm-agents, ... }:
+
+let
+  ralphTuiPkg = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.ralph-tui;
+
+  ralphConfig = pkgs.writeText "ralph-tui-config.toml" ''
+    # Matches ralph-tui 0.12.0 schema; silences auto-upgrade check that fails on missing bunx.
+    configVersion = "2.1"
+    agent = "pi"
+    autoCommit = true
+  '';
+
+    ralphTuiPaste = pkgs.writeShellApplication {
+    name = "ralph-tui-paste";
+    runtimeInputs = [ pkgs.coreutils pkgs.git pkgs.wl-clipboard ralphTuiPkg ];
+    text = ''
+      [ -z "$(git status --porcelain)" ] || { echo "dirty tree: commit or stash first" >&2; exit 1; }
+      mkdir -p .ralph-tui
+      [ -s .ralph-tui/base-commit ] || git rev-parse HEAD > .ralph-tui/base-commit
+      wl-paste > .ralph-tui/prd.json
+      if [ -n "''${TMUX_PANE:-}" ]; then
+        (sleep 1; tmux send-keys -t "$TMUX_PANE" s) &
+      fi
+      ralph-tui run --no-setup --prd .ralph-tui/prd.json "$@" || true
+      {
+        git status --short
+        git diff "$(< .ralph-tui/base-commit)"
+      } | wl-copy
+      echo "diff copied"
+    '';
+  };
+
+  ralphTuiSquash = pkgs.writeShellApplication {
+    name = "ralph-tui-squash";
+    runtimeInputs = [ pkgs.coreutils pkgs.git ];
+    text = ''
+      base=$(< .ralph-tui/base-commit)
+      git merge-base --is-ancestor "$base" HEAD
+      git add -A
+      git reset --soft "$base"
+      git commit -m "$1"
+      rm .ralph-tui/base-commit
+    '';
+  };
+in
+{
+  environment.systemPackages = [ ralphTuiPkg ralphTuiPaste ralphTuiSquash ];
+
+  systemd.user.tmpfiles.rules = [
+    "L+ %h/.config/ralph-tui/config.toml - - - - ${ralphConfig}"
+  ];
+
+  environment.etc."git/gitignore-global".text = ''
+    .ralph-tui/
+  '';
+}
