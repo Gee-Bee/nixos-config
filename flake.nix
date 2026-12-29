@@ -35,7 +35,7 @@
       flake = false;
     };
     freebuff-desktop-src = {
-      url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-desktop-v0.0.212/Freebuff-0.0.212-linux-x86_64.AppImage";
+      url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-desktop-v0.0.213/Freebuff-0.0.213-linux-x86_64.AppImage";
       flake = false;
     };
   };
