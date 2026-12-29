@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Updates pins that `nix flake update` cannot handle:
-# - Freebuff release URLs in flake.nix
-# - freellmapi OCI image digest in modules/ai/freellmapi/image.json
+# Updates pins that `nix flake update` cannot handle (non-flake URLs and OCI image digests).
+# Run from the repository root:
+#   nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
+# Does not run `nix flake update`; afterwards run `nix flake update` (or `nix flake update freebuff-cli-src freebuff-desktop-src` for Freebuff only).
 set -euo pipefail
 
 image=ghcr.io/tashfeenahmed/freellmapi

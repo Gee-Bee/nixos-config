@@ -3,22 +3,12 @@
   curl -fsS http://127.0.0.1:4000/api/ping
 */
 
-/* Update image (pinned by digest in ./image.json; flake update does not touch Docker images):
-  nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
-  systemctl --user stop freellmapi
-  curl -fsS http://127.0.0.1:4000/api/ping
-*/
+/* Image tag and digest are pinned in ./image.json (updated by CI or scripts/update/pin-versions.sh).
+   After a local update to ./image.json, run `nix-up` and reload as shown above. */
 
 /* Audit the model sync without changing anything (same script the timer runs, but read-only):
   freellmapi-models-sync --dry-run
   cat ~/.local/state/freellmapi/models-sync/latest.log
-*/
-
-/* Reference catalogs for discovering new providers (then add them to allowedPlatforms and ai-keys.yaml):
-  https://github.com/nejib1/Free-LLM
-  https://github.com/mnfst/awesome-free-llm-apis
-  https://github.com/open-free-llm-api/awesome-freellm-apis
-  https://github.com/amardeeplakshkar/awesome-free-llm-apis
 */
 
 /* Simple backup (no sudo needed in rootless Docker):
@@ -67,7 +57,7 @@ let
   composeFile = pkgs.writeText "freellmapi-compose.yml" ''
     services:
       freellmapi:
-        # Pinned so a reload cannot silently change routing behaviour; bump the tag in ./image.json when updating.
+        # Pinned via ./image.json; updated by scripts/update/pin-versions.sh.
         image: ${apiImage.imageName}:${apiImage.imageTag}
         container_name: freellmapi
         # In rootless Docker, container UID 0 maps to the host user for directory traversal; the entrypoint drops to UID 1000, so config.json is 0644 inside the 0700 stateDir.

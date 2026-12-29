@@ -25,9 +25,9 @@
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    /* Update pins not handled by `nix flake update` (Freebuff URLs + freellmapi image.json):
+    /* Update non-flake pins (must be run from the repo root):
        nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
-       The script rewrites the Freebuff URLs; re-resolve just those two inputs afterwards:
+       Re-resolve the rewritten Freebuff URLs afterwards:
        nix flake update freebuff-cli-src freebuff-desktop-src
     */
     freebuff-cli-src = {

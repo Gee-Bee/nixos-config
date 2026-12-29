@@ -50,6 +50,16 @@ nix-up    # sudo nixos-rebuild switch --flake ~/src/nixos-config
 nix-test  # sudo nixos-rebuild test --flake ~/src/nixos-config
 ```
 
+## Updating
+
+Weekly CI (`.github/workflows/update.yml`) runs `scripts/update/pin-versions.sh` and `nix flake update`, builds both host toplevels (`t530`, `t530i`) against the binary caches, and opens an `update-pins` PR. Merging it is enough: `t530` pulls `main` `--ff-only` and runs `nixos-rebuild boot` at shutdown via `upgrade-on-shutdown` (`modules/services/upgrade-on-shutdown.nix`, skipped when the profile is less than 7 days old), and `t530i` updates manually:
+
+```bash
+git pull --ff-only && nix-up
+```
+
+Updating off-schedule: run `bash scripts/update/pin-versions.sh` from the repo root, then `nix flake update`.
+
 ## Nixpkgs revisions and caches
 
 `llm-agents`, `luciole`, and `umbriel` keep their own `nixpkgs` inputs because `cache.numtide.com` and `noctalia.cachix.org` are keyed on those revisions. Add a `nixpkgs.follows` on a cached flake only if an empty-store dry-run shows no heavy (Qt, Rust, C++, kernel) builds. After `nix flake update`, re-run `./scripts/closure-report.sh`; duplicated GiB usually means two different `glibc` builds are in the closure.
