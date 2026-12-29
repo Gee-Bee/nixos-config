@@ -19,7 +19,6 @@ in
     ./modules/programs
     ./modules/ai
     ./modules/iphone.nix
-    ./modules/nix-on-droid.nix
     ./modules/services/battery-charge-thresholds.nix
     ./modules/services/upgrade-on-shutdown.nix
   ];

@@ -15,8 +15,6 @@ match.app_id = "dropdown-term"
 border_width = 0
 
 [keybinds]
-# Disable default kitty bind from defaults.toml
-# "Mod+Return" = "spawn true"
 "Mod+Return" = "scratchpad-toggle terminal"
 "Ctrl+apostrophe" = "scratchpad-toggle terminal"
 

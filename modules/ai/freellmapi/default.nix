@@ -23,7 +23,7 @@
 */
 
 /* Non-declarative UI settings in http://freellmapi.localhost:4000:
-  - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; pi uses auto and auto:fast).
+  - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; clients use auto and auto:fast).
   - Compression: "lossless" (never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
   - One-time cleanup in the Default chain: turn off Cloudflare "Mistral Small 3.1" (400 ThinkChunk error) and Cloudflare "Llama 4 Scout" (returns empty completions).
 */
@@ -163,7 +163,7 @@ in
         # ExecCondition belongs to [Service]: in [Unit] systemd ignores it and the script runs against a stopped gateway.
         ExecCondition = "${pkgs.systemd}/bin/systemctl --user is-active --quiet freellmapi.service";
         ExecStart = "${lib.getExe modelsSyncScript} --apply";
-        # 30min: probe_tools and probe_reachability allow 60s each, so a full --force pass over every managed and catalog row must not be killed mid-pass.
+        # Must exceed a worst-case full --force pass; probe timeouts live in 02_models-sync.sh.
         TimeoutStartSec = "30min";
       };
     };

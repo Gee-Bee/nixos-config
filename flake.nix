@@ -14,10 +14,10 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # Do not add nixpkgs.follows: this input substitutes from its own cache, keyed on its own nixpkgs revision.
     llm-agents.url = "github:numtide/llm-agents.nix";
-    # Native Wayland file manager by the Noctalia team (tracks cachix branch for prebuilt binaries).
-    # Do not add nixpkgs.follows: noctalia.cachix.org is keyed on its own nixpkgs revision.
+    # Tracks the upstream cachix branch for prebuilt binaries.
+    # Do not add nixpkgs.follows: this input substitutes from its own cache, keyed on its own nixpkgs revision.
     luciole.url = "github:noctalia-dev/luciole/cachix";
-    # Do not add nixpkgs.follows: noctalia.cachix.org is keyed on its own nixpkgs revision.
+    # Do not add nixpkgs.follows: this input substitutes from its own cache, keyed on its own nixpkgs revision.
     umbriel.url = "github:noctalia-dev/umbriel";
     disko = {
       url = "github:nix-community/disko";

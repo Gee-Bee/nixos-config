@@ -11,6 +11,4 @@
     upgrade-on-shutdown.enable = false;
     battery-charge-thresholds.enable = true;
   };
-
-  # Kanshi laptop profile inherited from hosts/default.nix.
 }

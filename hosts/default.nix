@@ -1,4 +1,4 @@
-{ config, lib, primaryUser, disko, ... }:
+{ lib, primaryUser, disko, ... }:
 
 {
   imports = [

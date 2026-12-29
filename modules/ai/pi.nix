@@ -3,8 +3,7 @@
 let
   gw = config.ai.gateway;
 
-  # From llm-agents' packages output (not the overlay) so pi hits
-  # cache.numtide.com instead of recompiling against our nixpkgs.
+  # From the input's packages output (not the overlay) so it substitutes from its binary cache.
   llmAgentsPackages = llm-agents.packages.${pkgs.stdenv.hostPlatform.system};
 
   # pig: PIG_CODING_AGENT_DIR="$HOME/.config/pi" nix run github:Pi-in-Go/PiG
