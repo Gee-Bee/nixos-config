@@ -4,7 +4,6 @@
   imports = [
     ./freellmapi
     ./pi.nix
-    ./qwen-code.nix
     ./freebuff.nix
     ./repomix.nix
     ./agent-instructions.nix
