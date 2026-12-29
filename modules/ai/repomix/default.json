@@ -2,13 +2,16 @@
   "output": {
     "filePath": "/tmp/repo.txt",
     "style": "plain",
-    "fileSummary": false
+    "fileSummary": false,
+    "removeEmptyLines": true
   },
   "ignore": {
     "useGitignore": true,
     "useDefaultPatterns": true,
     "customPatterns": [
-      "**/*.lock"
+      "**/*.lock",
+      "**/.licenses/**",
+      "**/vendor/**"
     ]
   }
 }

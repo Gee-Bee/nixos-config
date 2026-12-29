@@ -5,7 +5,7 @@
     ./freellmapi
     ./pi.nix
     ./freebuff.nix
-    ./repomix.nix
+    ./repomix
     ./agent-instructions.nix
     ./ai-antigravity.nix
   ];
