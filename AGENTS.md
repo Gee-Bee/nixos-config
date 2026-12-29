@@ -4,5 +4,5 @@
 - Track new files with `git add -N` (flakes ignore untracked files).
 - Scripts: bash via `pkgs.writeShellApplication` (`runtimeInputs`, auto-`shellcheck`); `lib.getExe` in systemd units. Never write scripts in fish; fish is only for interactive shell config.
 - For any `environment.etc` file whose app reads a higher-priority override in `$HOME`, add `r %h/...` to `systemd.user.tmpfiles.rules`.
-- Verify with syntax/`nix eval` only; never run `nixos-rebuild switch`/`test` or long builds unless asked.
+- Verify with syntax checks/`nix eval` only; never run `nixos-rebuild`, `nix build`, `nix-build`, `nix flake check`, `nix-shell`, `builtins.fetchGit`, or create `/tmp/*.nix` unless asked. If a check fails twice or needs a forbidden command, stop and report the exact error — no workarounds.
 - Put shell commands in Nix block comments (`/* ... */`), one per line with no leading `#`, so triple-click copies them cleanly.
