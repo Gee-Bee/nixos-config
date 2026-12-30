@@ -18,7 +18,7 @@
     # Do not add nixpkgs.follows: this input substitutes from its own cache, keyed on its own nixpkgs revision.
     luciole.url = "github:noctalia-dev/luciole/cachix";
     # Do not add nixpkgs.follows: this input substitutes from its own cache, keyed on its own nixpkgs revision.
-    umbriel.url = "github:noctalia-dev/umbriel";
+    umbriel.url = "github:noctalia-dev/umbriel/cachix";
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -28,6 +28,10 @@
        Re-resolve the rewritten Freebuff URLs afterwards:
        nix flake update freebuff-cli-src freebuff-desktop-src
     */
+    fla-models-src = {
+      url = "github:Gee-Bee/fla-models";
+      flake = false;
+    };
     freebuff-cli-src = {
       url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.39/freebuff-linux-x64-baseline.tar.gz";
       flake = false;

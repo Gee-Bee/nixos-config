@@ -7,7 +7,7 @@
    After a local update to ./image.json, run `nix-up` and reload as shown above. */
 
 /* Audit the model sync without changing anything (same script the timer runs, but read-only):
-  freellmapi-models-sync --dry-run
+  models-sync --dry-run
   cat ~/.local/state/freellmapi/models-sync/latest.log
 */
 
@@ -24,10 +24,11 @@
 
 /* Non-declarative UI settings in http://freellmapi.localhost:4000:
   - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; clients use auto and auto:fast).
-  - Compression: "lossless" (never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
+  - Compression: "off" (default in v0.16.91; never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
   - One-time cleanup in the Default chain: turn off Cloudflare "Mistral Small 3.1" (400 ThinkChunk error) and Cloudflare "Llama 4 Scout" (returns empty completions).
+  - Explore unmeasured models: OFF (default — avoids sending ~10% of real requests to unvetted/stalling models without Priority tiers).
 */
-{ config, lib, pkgs, primaryUser, ... }:
+{ config, fla-models-src, lib, pkgs, primaryUser, ... }:
 
 let
   port = 4000;
@@ -97,13 +98,19 @@ let
     ];
   };
 
-  modelsSyncScript = pkgs.writeShellApplication {
-    name = "freellmapi-models-sync";
-    runtimeInputs = [ pkgs.coreutils pkgs.curl pkgs.docker pkgs.jq pkgs.libnotify pkgs.systemd ];
-    text = builtins.concatStringsSep "\n" [
-      (builtins.readFile ./auth-lib.sh)
-      (builtins.readFile ./02_models-sync.sh)
-    ];
+  modelsSync = pkgs.buildGoModule {
+    pname = "models-sync";
+    version = fla-models-src.shortRev or "dev";
+    src = fla-models-src;
+    vendorHash = null;
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postInstall = ''
+      wrapProgram $out/bin/models-sync \
+        --prefix PATH : ${lib.makeBinPath [ pkgs.bash pkgs.docker pkgs.libnotify pkgs.systemd pkgs.xdg-utils ]} \
+        --add-flags --data-dir --add-flags ${stateDir} \
+        --add-flags --container --add-flags freellmapi
+    '';
+    meta.mainProgram = "models-sync";
   };
 in
 {
@@ -115,7 +122,7 @@ in
 
   config = {
     # Interactive entry point for auditing the model sync; the units below run it unattended.
-    environment.systemPackages = [ modelsSyncScript ];
+    environment.systemPackages = [ modelsSync ];
 
     # 01_keys-sync.sh reconciles keys after start and deletes stale sync:* rows removed from ai-keys.yaml; manual and "disabled" rows stay untouched.
     systemd.user.services.freellmapi = {
@@ -152,7 +159,7 @@ in
         "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=30min ${backendAddr}";
     };
 
-    # 02_models-sync.sh runs against the public port so its probes also keep freellmapi-proxy's idle timer alive.
+    # models-sync runs against the public port so its probes also keep freellmapi-proxy's idle timer alive.
     systemd.user.services.freellmapi-models-sync = {
       after = [ "freellmapi.service" ];
       partOf = [ "freellmapi.service" ];
@@ -162,8 +169,8 @@ in
         Type = "oneshot";
         # ExecCondition belongs to [Service]: in [Unit] systemd ignores it and the script runs against a stopped gateway.
         ExecCondition = "${pkgs.systemd}/bin/systemctl --user is-active --quiet freellmapi.service";
-        ExecStart = "${lib.getExe modelsSyncScript} --apply";
-        # Must exceed a worst-case full --force pass; probe timeouts live in 02_models-sync.sh.
+        ExecStart = "${lib.getExe modelsSync} --apply";
+        # Must exceed a worst-case full --force pass; probe timeouts live in models-sync.
         TimeoutStartSec = "30min";
       };
     };

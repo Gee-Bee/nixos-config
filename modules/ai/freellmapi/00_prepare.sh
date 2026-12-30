@@ -95,7 +95,7 @@ render_config_json() {
             password: ($admin_pw | rtrimstr("\n"))
           },
           keys: $user_keys + [
-            # Seed enabled:false so applyKeylessDefaults does not enable keyless providers before the first catalog sync (existing DB rows with label='' need a volume reset once).
+            # Seed enabled:false so applyKeylessDefaults does not enable keyless providers before the first catalog sync.
             $keyless[] as $p
             | select(($user_keys | any(.platform == $p)) | not)
             | { platform: $p, label: "disabled", enabled: false }
