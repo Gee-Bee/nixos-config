@@ -1,5 +1,5 @@
 /* Workflow: copy prd.json, run, paste the clipboard (diff + tests) into the reviewer chat.
-   Fix round: copy the new prd.json and run again (the base commit is kept).
+   Fix round: copy the new prd.json and run again (confirm keeping the base commit).
    When accepted, squash all WIP commits into one, then push (never before).
   ralph-tui-paste
   ralph-tui-paste --no-tui
@@ -24,6 +24,13 @@ let
       [ -z "$(git status --porcelain)" ] || { echo "dirty tree: commit or stash first" >&2; exit 1; }
       git var GIT_AUTHOR_IDENT >/dev/null
       mkdir -p .ralph-tui
+      if [ -s .ralph-tui/base-commit ]; then
+        base=$(< .ralph-tui/base-commit)
+        echo "Existing base-commit: $(git log -1 --oneline "$base")"
+        git log --oneline "$base"..HEAD
+        read -r -p "Reuse this base (fix round)? [Y/n] " ans
+        case "$ans" in [nN]*) rm .ralph-tui/base-commit ;; esac
+      fi
       [ -s .ralph-tui/base-commit ] || git rev-parse HEAD > .ralph-tui/base-commit
       wl-paste > .ralph-tui/prd.json
       if [ -n "''${TMUX_PANE:-}" ]; then
