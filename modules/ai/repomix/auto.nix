@@ -61,6 +61,7 @@ in
         stackIgnores)
     // {
       "repomix/projects.json".text = builtins.toJSON projectIgnores;
+      "repomix/global-gitignore.mjs".source = ./global-gitignore.mjs;
       "fish/completions/repomix-auto.fish".text = ''
         complete -c repomix-auto -f
         complete -c repomix-auto -s p -l profile -d 'Stack profile to pack with' -xa '${profileArgs}'

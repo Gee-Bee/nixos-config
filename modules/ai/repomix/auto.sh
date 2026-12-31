@@ -1,7 +1,7 @@
-# Pack the current git repo (or each initialized submodule separately) into
-# /tmp/repo--<project>[--<submodule>].txt using /etc/repomix/{profiles,projects.json}.
+# Pack the current git repo (or each initialized submodule) into /tmp/repo--<project>[--<submodule>].txt.
 profiles_dir="/etc/repomix/profiles"
 projects_file="/etc/repomix/projects.json"
+umask 077
 forced_profile=""
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
@@ -11,18 +11,11 @@ die() { echo "repomix-auto: error: $*" >&2; exit 1; }
 while [ "$#" -gt 0 ]; do
   case "$1" in
     -h|--help)
-      cat <<'EOF'
-Usage: repomix-auto [-p|--profile <base|rails|js>]
-Packs the repo (or each submodule) into /tmp/repo--<project>[--<submodule>].txt.
-EOF
+      printf 'Usage: repomix-auto [-p|--profile <base|rails|js>]\n'
       exit 0 ;;
     -p|--profile)
       [ "$#" -ge 2 ] && [ -n "$2" ] || die "option $1 requires a profile"
       forced_profile=$2; shift 2 ;;
-    --profile=*)
-      forced_profile=${1#--profile=}
-      [ -n "$forced_profile" ] || die "option --profile requires a profile"
-      shift ;;
     *) die "unsupported argument: $1" ;;
   esac
 done
@@ -42,54 +35,53 @@ pack_dir() {
   local out="/tmp/repo--${project}${sub:+--${sub//\//--}}.txt"
   local base="${out##*/}"
   local cfg="$tmpdir/${base%.txt}.json"
-
   jq --arg out "$out" --arg p "$project" --arg s "$sub" --argjson extra "$extra_json" \
      --slurpfile proj "$projects_file" '
     .output.filePath = $out
-    | .ignore.customPatterns += (
-        ($proj[0][$p] // [])
-        + (if $s == "" then [] else ($proj[0]["\($p)/\($s)"] // []) end)
-        + $extra
-      )' "$profiles_dir/$stack.json" > "$cfg"
+    | .ignore.customPatterns += (($proj[0][$p] // [])
+        + (if $s == "" then [] else ($proj[0]["\($p)/\($s)"] // []) end) + $extra)
+  ' "$profiles_dir/$stack.json" > "$cfg"
+
+  if [ -f /etc/repomix/global-gitignore.mjs ]; then
+    local cfg_mjs="$tmpdir/${base%.txt}.mjs"
+    printf 'import { withGlobalGitignore } from "/etc/repomix/global-gitignore.mjs";\nexport default withGlobalGitignore(%s);\n' \
+      "$(<"$cfg")" > "$cfg_mjs"
+    cfg="$cfg_mjs"
+  fi
 
   printf 'target: %s\nstack: %s\noutput: %s\n' "$dir" "$stack" "$out"
   env -C "$dir" repomix -c "$cfg"
 }
 
-if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null || true)" != "true" ]; then
-  pack_dir "$PWD" "$(basename "$PWD")"
-  exit 0
-fi
-
-repo_root="$(git rev-parse --show-toplevel)"
-super_root="$(git rev-parse --show-superproject-working-tree)"
-
-if [ -n "$super_root" ]; then
-  pack_dir "$repo_root" "$(basename "$super_root")" "$(realpath --relative-to="$super_root" "$repo_root")"
-  exit 0
-fi
-
-project="$(basename "$repo_root")"
+dir="$PWD"
+project="$(basename "$PWD")"
+sub=""
 sub_paths=()
-if [ -f "$repo_root/.gitmodules" ]; then
-  rc=0
-  raw_subs="$(git config --file "$repo_root/.gitmodules" --get-regexp '^submodule\..*\.path$')" || rc=$?
-  [ "$rc" -le 1 ] || die "cannot read $repo_root/.gitmodules"
-  [ -z "$raw_subs" ] || mapfile -t sub_paths < <(printf '%s\n' "$raw_subs" | cut -d' ' -f2-)
-fi
+extra_json="[]"
 
-if [ "${#sub_paths[@]}" -eq 0 ]; then
-  pack_dir "$repo_root" "$project"
-  exit 0
-fi
-
-extra_json="$(printf '%s\n' "${sub_paths[@]}" | jq -Rn '[inputs + "/**"]')"
-pack_dir "$repo_root" "$project" "" "$extra_json"
-
-for sub in "${sub_paths[@]}"; do
-  if [ -e "$repo_root/$sub/.git" ]; then
-    pack_dir "$repo_root/$sub" "$project" "$sub"
+if [ "$(git rev-parse --is-inside-work-tree 2>/dev/null || true)" = "true" ]; then
+  dir="$(git rev-parse --show-toplevel)"
+  super="$(git rev-parse --show-superproject-working-tree)"
+  if [ -n "$super" ]; then
+    project="$(basename "$super")"
+    sub="$(realpath --relative-to="$super" "$dir")"
   else
-    echo "repomix-auto: skipping uninitialized submodule: $sub" >&2
+    project="$(basename "$dir")"
+    if [ -f "$dir/.gitmodules" ]; then
+      rc=0
+      raw_subs="$(git config --file "$dir/.gitmodules" --get-regexp '^submodule\..*\.path$')" || rc=$?
+      [ "$rc" -le 1 ] || die "cannot read $dir/.gitmodules"
+      [ -z "$raw_subs" ] || mapfile -t sub_paths < <(printf '%s\n' "$raw_subs" | cut -d' ' -f2-)
+      [ "${#sub_paths[@]}" -eq 0 ] || extra_json="$(printf '%s\n' "${sub_paths[@]}" | jq -Rn '[inputs + "/**"]')"
+    fi
+  fi
+fi
+
+pack_dir "$dir" "$project" "$sub" "$extra_json"
+for s in "${sub_paths[@]}"; do
+  if [ -e "$dir/$s/.git" ]; then
+    pack_dir "$dir/$s" "$project" "$s"
+  else
+    echo "repomix-auto: skipping uninitialized submodule: $s" >&2
   fi
 done

@@ -6,3 +6,4 @@
 - For any `environment.etc` file whose app reads a higher-priority override in `$HOME`, add `r %h/...` to `systemd.user.tmpfiles.rules`.
 - Verify with syntax checks/`nix eval` only; never run `nixos-rebuild`, `nix build`, `nix-build`, `nix flake check`, `nix-shell`, `builtins.fetchGit`, or create `/tmp/*.nix` unless asked. If a check fails twice or needs a forbidden command, stop and report the exact error — no workarounds.
 - Put shell commands in Nix block comments (`/* ... */`), one per line with no leading `#`, so triple-click copies them cleanly.
+- Do not search `/nix/store` or `~/.nix-profile` for unlisted tools, and do not inspect or grep binaries/wrappers there unless asked (stop at `--help`, configs, and source modules; report `unknown` otherwise).
