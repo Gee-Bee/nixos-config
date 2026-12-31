@@ -14,7 +14,7 @@
     <windowRule identifier="dev.noctalia.Luciole">
       <serverDecoration>no</serverDecoration>
     </windowRule>
-    <!-- Dropdown footclient: sized via fullscreen option; hidden from Alt+Tab and taskbar -->
+    <!-- Dropdown foot: sized via fullscreen option; hidden from Alt+Tab and taskbar -->
     <windowRule identifier="dropdown-term">
       <skipWindowSwitcher>yes</skipWindowSwitcher>
       <skipTaskbar>yes</skipTaskbar>
@@ -32,7 +32,7 @@
         <then><action name="Close"/></then>
         <none>
           <action name="Execute">
-            <command>footclient --fullscreen --app-id dropdown-term</command>
+            <command>foot --fullscreen --app-id dropdown-term</command>
           </action>
         </none>
       </action>

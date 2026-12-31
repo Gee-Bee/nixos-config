@@ -22,16 +22,17 @@ let
     runtimeInputs = [ pkgs.coreutils pkgs.git pkgs.wl-clipboard ralphTuiPkg ];
     text = ''
       [ -z "$(git status --porcelain)" ] || { echo "dirty tree: commit or stash first" >&2; exit 1; }
+      git var GIT_AUTHOR_IDENT >/dev/null
       mkdir -p .ralph-tui
       [ -s .ralph-tui/base-commit ] || git rev-parse HEAD > .ralph-tui/base-commit
       wl-paste > .ralph-tui/prd.json
       if [ -n "''${TMUX_PANE:-}" ]; then
-        (sleep 1; tmux send-keys -t "$TMUX_PANE" s) &
+        (sleep 2; tmux send-keys -t "$TMUX_PANE" s) &
       fi
       ralph-tui run --no-setup --prd .ralph-tui/prd.json "$@" || true
       {
         git status --short
-        git diff "$(< .ralph-tui/base-commit)"
+        git diff -U1 --no-prefix "$(< .ralph-tui/base-commit)"
       } | wl-copy
       echo "diff copied"
     '';

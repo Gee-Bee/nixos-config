@@ -23,7 +23,8 @@ community_ids = [
   "chromium-based",
 ]
 
-# Renders both palettes; foot switches between them on a signal
+# Custom user template instead of Noctalia's built-in `foot`; see modules/desktop-noctalia/default.nix for why.
+# Renders both palettes; foot switches between them via SIGUSR1 (dark) / SIGUSR2 (light).
 [theme.templates.user.foot]
 input_path = "/etc/xdg/noctalia/foot-theme.ini"
 output_path = "$XDG_CONFIG_HOME/foot/themes/noctalia-dual"

@@ -60,10 +60,11 @@
     # Startup services for fallback Labwc session (Umbriel uses its own autostart)
     "xdg/labwc/autostart".text = ''
       noctalia &
-      foot --server &
     '';
 
-    # Built-in foot template rendered twice: foot switches palettes on a signal
+    # Rationale for user.foot over Noctalia's built-in foot support:
+    # - Built-in `foot` only emits single-mode `.default.` and its `apply.sh` tries to mutate `~/.config/foot/foot.ini` (refusing when `/etc/xdg/foot/foot.ini` exists); no community template exists.
+    # - Noctalia 5.8.0 does not ship `terminal-sequences`; rendering both `[colors-dark]`/`[colors-light]` lets `foot` switch palettes natively via SIGUSR1/SIGUSR2 while keeping `alpha=0.7`.
     "xdg/noctalia/foot-theme.ini".source = pkgs.runCommand "noctalia-foot-theme.ini" { } ''
       {
         printf '[main]\ninitial-color-theme={{ mode }}\n'
@@ -75,7 +76,7 @@
     '';
 
     "xdg/foot/foot.ini".text = ''
-      include=/home/${primaryUser}/.config/foot/themes/noctalia-dual
+      include=-/home/${primaryUser}/.config/foot/themes/noctalia-dual
 
       [main]
       shell=tmux new -A

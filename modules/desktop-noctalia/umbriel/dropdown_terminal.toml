@@ -5,7 +5,7 @@ name = "general"
 # Dedicated dropdown terminal scratchpad
 [[scratchpad]]
 name = "terminal"
-spawn_when_empty = "footclient --app-id dropdown-term"
+spawn_when_empty = "foot --app-id dropdown-term"
 capture_launches = false
 layout.mode = "dwindle"
 layout.gap = 0

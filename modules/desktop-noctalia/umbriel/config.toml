@@ -21,7 +21,6 @@ show_cheatsheet = false
 # Runs once on session start; Noctalia provides the polkit agent (polkit_agent = true).
 autostart = [
   "noctalia",
-  "foot --server",
   "safeeyes",
 ]
 
