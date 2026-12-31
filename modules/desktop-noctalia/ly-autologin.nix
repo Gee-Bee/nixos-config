@@ -21,6 +21,8 @@
     ly = {
       enable = true;
       x11Support = false; # Umbriel and Labwc are Wayland-only
+      # Out of the home root: relative paths resolve against the user's $HOME (XDG state dir)
+      settings.session_log = ".local/state/ly-session.log";
     };
     autoLogin = {
       enable = true;

@@ -11,22 +11,17 @@
   cat ~/.local/state/freellmapi/models-sync/latest.log
 */
 
-/* Simple backup (no sudo needed in rootless Docker):
-  mkdir -p ~/backups/freellmapi
-  docker cp freellmapi:/app/server/data/freeapi.db ~/backups/freellmapi/freeapi.db
-  cp ~/.local/state/freellmapi/.env ~/backups/freellmapi/.env
-
-  Restore:
-  cp ~/backups/freellmapi/.env ~/.local/state/freellmapi/.env
-  docker cp ~/backups/freellmapi/freeapi.db freellmapi:/app/server/data/freeapi.db
-  systemctl --user restart freellmapi
+/* Reset volume and models-sync state (keeps .env and admin-password):
+  systemctl --user stop freellmapi-proxy freellmapi
+  docker volume rm freellmapi-data
+  rm -rf ~/.local/state/freellmapi/models-sync
+  curl -fsS http://127.0.0.1:4000/api/ping
 */
 
 /* Non-declarative UI settings in http://freellmapi.localhost:4000:
   - Global Routing strategy: "Balanced" (single native "Default" chain with auto_include_new_models = 1; clients use auto and auto:fast).
   - Compression: "off" (default in v0.16.91; never "standard"/"aggressive" — toolfilter cuts diffs and file reads).
-  - One-time cleanup in the Default chain: turn off Cloudflare "Mistral Small 3.1" (400 ThinkChunk error) and Cloudflare "Llama 4 Scout" (returns empty completions).
-  - Explore unmeasured models: OFF (default — avoids sending ~10% of real requests to unvetted/stalling models without Priority tiers).
+  - Explore unmeasured models: ON (safe because Small models are disabled by models-sync).
 */
 { config, fla-models-src, lib, pkgs, primaryUser, ... }:
 

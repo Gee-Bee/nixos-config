@@ -76,14 +76,24 @@
     XKB_DEFAULT_LAYOUT = config.services.xserver.xkb.layout;
     XKB_DEFAULT_OPTIONS = config.services.xserver.xkb.options;
     XCURSOR_THEME = "Bibata-Modern-Classic";
+    XCOMPOSECACHE = "$HOME/.cache/X11/xcompose";
+    HISTFILE = "$HOME/.local/state/bash_history";
   };
+
+  systemd.user.tmpfiles.rules = [
+    "d %h/.cache/X11/xcompose 0755 - - -"
+  ];
 
   environment.systemPackages = [
     pkgs.wl-clipboard
+    # Safe CLI alternative to `rm -rf` in $HOME (`trash` alias -> `gio trash`, FreeDesktop Trash).
+    pkgs.glib
     # Keep only the active cursor theme (~27 MiB instead of ~322 MiB for all 12 variants).
     (pkgs.runCommand "bibata-cursors-classic" { } ''
       mkdir -p $out/share/icons
       cp -r ${pkgs.bibata-cursors}/share/icons/${config.environment.sessionVariables.XCURSOR_THEME} $out/share/icons/
     '')
   ];
+
+  programs.fish.shellAliases.trash = "gio trash";
 }

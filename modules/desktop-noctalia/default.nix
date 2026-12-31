@@ -113,7 +113,7 @@
     argument = "{}";
   };
 
-  # Symlink repo configs for live edits; remove user overrides for /etc-managed files
+  # Symlink repo configs for live edits (avoids nix-up on every tweak); remove user overrides for /etc-managed files
   systemd.user.tmpfiles.rules =
     let dir = "${config.repos.nixos.dir}/modules/${builtins.baseNameOf ./.}"; in [
       "r %h/.local/state/noctalia/settings.toml"

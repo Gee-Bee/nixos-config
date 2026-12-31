@@ -29,8 +29,10 @@
        nix flake update freebuff-cli-src freebuff-desktop-src
     */
     fla-models-src = {
-      url = "github:Gee-Bee/fla-models";
-      flake = false;
+      /* Test local fla-models changes without pushing (run from fla-models in fish):
+        nix-test --override-input fla-models-src path:(pwd)
+      */
+      url = "github:Gee-Bee/fla-models"; flake = false;
     };
     freebuff-cli-src = {
       url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.39/freebuff-linux-x64-baseline.tar.gz";

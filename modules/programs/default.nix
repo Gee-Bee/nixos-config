@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./fish-starship.nix ./git.nix ./tmux.nix ];
+  imports = [ ./browsers.nix ./fish-starship.nix ./git.nix ./go.nix ./tmux.nix ./vscode.nix ];
 
   # --- VIRTUALIZATION & DOCKER ---
   virtualisation.docker = {
@@ -13,14 +13,6 @@
 
   # --- BUILT-IN PROGRAMS & SERVICES ---
   programs = {
-    firefox = {
-      enable = true;
-      # Also read by firefox-devedition via /etc/firefox/policies/policies.json
-      policies.Preferences."browser.startup.page" = {
-        Value = 3; # resume previous browser session
-        Status = "default";
-      };
-    };
     gnupg.agent = {
       enable = true;
       pinentryPackage = pkgs.pinentry-qt;
@@ -38,16 +30,10 @@
     };
   };
 
-  environment.etc."opt/chrome/policies/managed/restore-session.json".text = builtins.toJSON {
-    RestoreOnStartup = 1; # restore last session
-  };
   # --- SYSTEM PACKAGES ---
   environment.systemPackages = with pkgs; [
     htop
     gnumake
-    vscode.fhs
-    firefox-devedition
-    google-chrome
     lshw
     remmina
     mpv
@@ -62,6 +48,5 @@
     ffmpeg
     pwvucontrol
     safeeyes
-    go gopls
   ];
 }

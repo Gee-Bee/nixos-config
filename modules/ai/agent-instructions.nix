@@ -30,6 +30,6 @@ in
   systemd.user.tmpfiles.rules = [
     "L+ %h/.config/pi/AGENTS.md - - - - ${instructionsFile}"
     "L+ %h/.AGENTS.md - - - - ${instructionsFile}" # Freebuff reads ~/.AGENTS.md
-    "L+ %h/.gemini/AGENTS.md - - - - ${instructionsFile}" # agy reads ~/.gemini/AGENTS.md
+    "L+ %h/.local/state/agy-home/.gemini/AGENTS.md - - - - ${instructionsFile}" # agy reads ~/.gemini inside its wrapped HOME
   ];
 }
