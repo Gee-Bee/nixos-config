@@ -19,7 +19,7 @@ let
 
     ralphTuiPaste = pkgs.writeShellApplication {
     name = "ralph-tui-paste";
-    runtimeInputs = [ pkgs.coreutils pkgs.git pkgs.wl-clipboard ralphTuiPkg ];
+    runtimeInputs = [ pkgs.coreutils pkgs.gawk pkgs.git pkgs.tmux pkgs.wl-clipboard ralphTuiPkg ];
     text = ''
       [ -z "$(git status --porcelain)" ] || { echo "dirty tree: commit or stash first" >&2; exit 1; }
       git var GIT_AUTHOR_IDENT >/dev/null
@@ -33,8 +33,21 @@ let
       fi
       [ -s .ralph-tui/base-commit ] || git rev-parse HEAD > .ralph-tui/base-commit
       wl-paste > .ralph-tui/prd.json
-      if [ -n "''${TMUX_PANE:-}" ]; then
-        (sleep 2; tmux send-keys -t "$TMUX_PANE" s) &
+      # ralph-tui waits for Enter/s at 'Ready' — no auto-start flag. Pipe watches for
+      # 'Ready' in pane output (ESC-separated, no newlines) and sends 's' immediately.
+      # tmux runs pipe with server env → absolute binaries, socket from $TMUX.
+      # trap cleans pipe on exit (awk closed it on match; this handles --no-tui/Ctrl+C).
+      pane="''${TMUX_PANE:-}"
+      if [ -n "$pane" ]; then
+        case " $* " in
+          *" --no-tui "*|*" --headless "*|*" --parallel "*) ;;
+          *)
+            trap 'tmux pipe-pane -t "$pane" || true' EXIT
+            awk_cmd="$(command -v awk)"
+            tmux_cmd="$(command -v tmux)"
+            tmux pipe-pane -t "$pane" "$awk_cmd -v RS='\033' '/Ready/{system(\"$tmux_cmd -S ''${TMUX%%,*} send-keys -t $pane s\"); exit}'"
+            ;;
+        esac
       fi
       ralph-tui run --no-setup --prd .ralph-tui/prd.json "$@" || true
       {
