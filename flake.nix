@@ -24,7 +24,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     /* Update non-flake pins (must be run from the repo root):
-       nix shell --inputs-from . nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
+       nix shell nixpkgs#nix-prefetch-docker nixpkgs#curl -c bash scripts/update/pin-versions.sh
        Re-resolve the rewritten Freebuff URLs afterwards:
        nix flake update freebuff-cli-src freebuff-desktop-src
     */
@@ -35,7 +35,7 @@
       url = "github:Gee-Bee/fla-models"; flake = false;
     };
     freebuff-cli-src = {
-      url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.39/freebuff-linux-x64-baseline.tar.gz";
+      url = "https://github.com/CodebuffAI/codebuff-community/releases/download/freebuff-v0.2.40/freebuff-linux-x64-baseline.tar.gz";
       flake = false;
     };
     freebuff-desktop-src = {
