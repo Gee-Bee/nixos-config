@@ -3,6 +3,8 @@
 # because XF86Audio* and XF86MonBrightness* are already bound in /etc/xdg/umbriel/defaults.toml.
 
 [keybinds]
+# Power button -> Noctalia session menu
+"XF86PowerOff" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
 # Mic mute (T530 top row / BT Keyboard II F4)
 "XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
 

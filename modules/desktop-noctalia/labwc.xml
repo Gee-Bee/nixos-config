@@ -58,6 +58,10 @@
     <keybind key="C-A-Delete">
       <action name="Execute"><command>noctalia msg panel-toggle session</command></action>
     </keybind>
+    <!-- Power button -> Noctalia session menu -->
+    <keybind key="XF86PowerOff">
+      <action name="Execute"><command>noctalia msg panel-toggle session</command></action>
+    </keybind>
 
     <!-- Noctalia built-in capture (no grim/wayshot) -->
     <keybind key="Print">

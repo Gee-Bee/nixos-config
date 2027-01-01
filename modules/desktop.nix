@@ -39,6 +39,8 @@
   # --- DESKTOP SERVICES ---
   security.polkit.enable = true;
   services.upower.enable = true;
+  # Leave power button to the desktop session menu; 4-5s hardware cut-off still works.
+  services.logind.settings.Login.HandlePowerKey = "ignore";
   services.speechd.enable = false; # drop speech-dispatcher and its ~645 MiB mbrola-voices dependency
 
 
