@@ -4,11 +4,22 @@
   programs.git = {
     enable = true;
     package = pkgs.gitFull; # gitk
-    # Identity comes from the private repo; useConfigOnly makes commits fail instead of guessing an identity.
     config = [
-      { user.useConfigOnly = true; }
+      {
+        user.useConfigOnly = true; # fail instead of guessing identity
+        core.excludesFile = "/etc/static/git/gitignore-global";
+        init.defaultBranch = "main"; # Git defaults to master
+        diff = {
+          algorithm = "histogram"; # cleaner hunks than default myers
+          colorMoved = "default"; # highlight moved lines (TTY only)
+        };
+        merge.conflictStyle = "zdiff3"; # include common ancestor in conflicts
+        fetch.prune = true; # drop deleted remote branches
+        pull.ff = "only"; # reject implicit merge commits
+        push.autoSetupRemote = true; # set upstream on first push
+      }
+      # Keep last so local overrides win (a single attrset sorts it before [init]..[user]).
       { include.path = "~/.config/git/local"; }
-      { core.excludesFile = "/etc/static/git/gitignore-global"; }
     ];
   };
 
