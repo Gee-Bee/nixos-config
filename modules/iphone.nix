@@ -1,61 +1,55 @@
 { pkgs, ... }:
 
 {
-  services.usbmuxd = {
-    enable = true;
-    # Explicitly use classic usbmuxd (not usbmuxd2): exposes com.apple.afc synchronously before
-    # GVfs emits VolumeAdded, preventing race conditions where gio mount fails on unlocked plug-in.
-    package = pkgs.usbmuxd;
-  };
+  # Keep default usbmuxd (not usbmuxd2): exposes AFC synchronously before VolumeAdded.
+  services.usbmuxd.enable = true;
 
-  # Cold-loading apple-mfi-fastcharge reprobes the USB device mid-usbmuxd handshake (LIBUSB_ERROR_NO_DEVICE); see LKML "[RFC PATCH] USB: core: emit a device-level modalias".
+  # Cold-loading reprobes USB mid-usbmuxd handshake.
   boot.blacklistedKernelModules = [ "apple-mfi-fastcharge" ];
 
-  # Priority 70 is mandatory: uaccess ACLs are applied by systemd's 73-seat-late.rules;
-  # services.udev.extraRules runs at 99-local.rules (too late), breaking rootless usbreset.
-  services.udev.packages = [
-    (pkgs.writeTextFile {
-      name = "iphone-udev-rules";
-      destination = "/etc/udev/rules.d/70-iphone.rules";
-      text = ''
-        ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", TAG+="uaccess"
-      '';
-    })
-  ];
-
-  # HEIC photo and MOV video thumbnails in Luciole
+  # HEIC/MOV thumbnails in Luciole
   environment.systemPackages = with pkgs; [
     libheif
     ffmpegthumbnailer
   ];
 
-  # GVfs auto-mounts only afc://$udid:3/ (app docs), skipping afc://$udid/ (DCIM photos).
-  # On locked plug-in, wait for unlock (trusted_host_attached) and reset USB to mount DCIM & start ipheth.
-  systemd.user.services.ios-automount = {
-    description = "Auto-mount iOS DCIM storage and trigger USB tethering on unlock";
-    wantedBy = [ "default.target" ];
-    serviceConfig = {
-      Restart = "always";
-      RestartSec = 2;
-      ExecStart = pkgs.writeShellScript "ios-automount" ''
-        ${pkgs.glib}/bin/gdbus monitor --session --dest org.gtk.vfs.AfcVolumeMonitor |
-        while read -r line; do
-          case "$line" in *VolumeAdded*)
-            udid=$(${pkgs.libimobiledevice}/bin/idevice_id -l | head -n1)
-            [ -z "$udid" ] && continue # ignore stale events if unplugged before read
+  systemd = {
+    # GVfs exposes only :3/ (app docs), skipping afc://$udid/ (DCIM).
+    user.services.ios-automount = {
+      description = "Auto-mount iOS DCIM storage";
+      wantedBy = [ "default.target" ];
+      serviceConfig = {
+        Restart = "always";
+        RestartSec = 2;
+        ExecStart = pkgs.writeShellScript "ios-automount" ''
+          ${pkgs.glib}/bin/gdbus monitor --session --dest org.gtk.vfs.AfcVolumeMonitor |
+          while read -r line; do
+            case "$line" in *VolumeAdded*)
+              udid=$(${pkgs.libimobiledevice}/bin/idevice_id -l | head -n1)
+              [ -z "$udid" ] && continue
 
-            # gio mount exits 2 both on errors and when already mounted; check the DCIM mountpoint directly.
-            [ -d "''${XDG_RUNTIME_DIR}/gvfs/afc:host=$udid" ] && continue
+              # gio mount returns 2 both when locked and when already mounted
+              [ -d "''${XDG_RUNTIME_DIR}/gvfs/afc:host=$udid" ] && continue
 
-            # Unlocked: mounts DCIM immediately (also drains duplicate VolumeAdded events after usbreset)
-            ${pkgs.glib}/bin/gio mount "afc://$udid/" 2>/dev/null && continue
+              ${pkgs.glib}/bin/gio mount "afc://$udid/" 2>/dev/null && continue
 
-            # Locked: block until Trust/unlock, then re-enumerate USB (iSerial strips UDID hyphens)
-            ${pkgs.libimobiledevice}/bin/idevicenotificationproxy -u "$udid" observe com.apple.mobile.lockdown.trusted_host_attached | grep -qm1 trusted_host_attached &&
-              ${pkgs.usbutils}/bin/usbreset "SN:''${udid//-}" || true
-          ;; esac
-        done
-      '';
+              # Locked: wait for unlock/Trust, then mount DCIM
+              ${pkgs.libimobiledevice}/bin/idevicenotificationproxy -u "$udid" observe com.apple.mobile.lockdown.trusted_host_attached | grep -qm1 trusted_host_attached &&
+                ${pkgs.glib}/bin/gio mount "afc://$udid/" 2>/dev/null || true
+            ;; esac
+          done
+        '';
+      };
+    };
+
+    services.usbmuxd-resume = {
+      description = "Restart usbmuxd after system sleep";
+      after = [ "suspend.target" "hibernate.target" "hybrid-sleep.target" "suspend-then-hibernate.target" ];
+      wantedBy = [ "suspend.target" "hibernate.target" "hybrid-sleep.target" "suspend-then-hibernate.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${pkgs.systemd}/bin/systemctl try-restart usbmuxd.service";
+      };
     };
   };
 }
