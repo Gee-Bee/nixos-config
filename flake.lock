@@ -119,11 +119,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1798829552,
-        "narHash": "sha256-RN2W0jlPq9/sqqHjgzC6jRPpadm5V2zvR7YKg2M3z8g=",
+        "lastModified": 1798889785,
+        "narHash": "sha256-KoGdUy7yhind5iGxERfzWf0Xg4O/xy1XyJ5m445ZOnk=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "f747fac774366404683ad8551e1dd9e72112c24d",
+        "rev": "63ee6d990d1cd28e4c58f75ae83eaee81b8895e7",
         "type": "github"
       },
       "original": {
@@ -137,11 +137,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798734344,
-        "narHash": "sha256-PLLaNhX4mtXdNgpSZ+y4q5UjIyvYwieFQmSo87pJEZ4=",
+        "lastModified": 1798840262,
+        "narHash": "sha256-8uafx+3z8ZalSSHsjucb1R8JkNM9wELEeNYpY9LTR+w=",
         "owner": "noctalia-dev",
         "repo": "luciole",
-        "rev": "1a7032aeb92eb0ea888326a8dac8c7ca4b32a839",
+        "rev": "4c7e2ca090039f4bcfbab6a5a444e147ac7e163a",
         "type": "github"
       },
       "original": {
@@ -242,11 +242,11 @@
         "xdg-desktop-portal-umbriel": "xdg-desktop-portal-umbriel"
       },
       "locked": {
-        "lastModified": 1798736571,
-        "narHash": "sha256-CmEHgIuIhv8qxyovsHwpTJLAPTxonWqnaisK0VWPUEY=",
+        "lastModified": 1798840667,
+        "narHash": "sha256-S4yzAM8cq0ujMRcgaa5FKqikzUlMVrl1zSxyPr+/GJ0=",
         "owner": "noctalia-dev",
         "repo": "umbriel",
-        "rev": "89aa49b28e6d9b8744a72d83717bf0ae1634a117",
+        "rev": "cae3d86834c1d8e9be6a86a54b6d123c75013375",
         "type": "github"
       },
       "original": {
@@ -264,11 +264,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798734370,
-        "narHash": "sha256-tlBl8+Q4HYsdFsjsSWkxnbiO93bcSxCBTj6sebBqcs8=",
+        "lastModified": 1798840262,
+        "narHash": "sha256-POUo/l22uUYM36kCeq3dZKFmn1flifnzOJXFbvKRM0o=",
         "owner": "noctalia-dev",
         "repo": "xdg-desktop-portal-umbriel",
-        "rev": "623b755610078a91aa2a42aeb190079164a393f0",
+        "rev": "5b7b7b25412405e69c6c29b83d18a128745c8cc7",
         "type": "github"
       },
       "original": {
