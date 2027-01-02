@@ -16,7 +16,10 @@
         merge.conflictStyle = "zdiff3"; # include common ancestor in conflicts
         fetch.prune = true; # drop deleted remote branches
         pull.ff = "only"; # reject implicit merge commits
-        push.autoSetupRemote = true; # set upstream on first push
+        push = {
+          autoSetupRemote = true; # set upstream on first push
+          useForceIfIncludes = true; # protect --force-with-lease against background fetch
+        };
       }
       # Keep last so local overrides win (a single attrset sorts it before [init]..[user]).
       { include.path = "~/.config/git/local"; }
