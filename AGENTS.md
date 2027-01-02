@@ -7,3 +7,4 @@
 - Verify with syntax checks/`nix eval` only; never run `nixos-rebuild`, `nix build`, `nix-build`, `nix flake check`, `nix-shell`, `builtins.fetchGit`, or create `/tmp/*.nix` unless asked. If a check fails twice or needs a forbidden command, stop and report the exact error — no workarounds.
 - Put shell commands in Nix block comments (`/* ... */`), one per line with no leading `#`, so triple-click copies them cleanly.
 - Do not search `/nix/store` or `~/.nix-profile` for unlisted tools, and do not inspect or grep binaries/wrappers there unless asked (stop at `--help`, configs, and source modules; report `unknown` otherwise).
+- When adding, removing or migrating a non-`nixpkgs` dependency, update `scripts/update/pin-versions.sh` (non-flake pins) and `EXTRA_PKGS`/`PENDING` in `scripts/update/check-nixpkgs.sh`.

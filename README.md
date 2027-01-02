@@ -58,6 +58,8 @@ Weekly CI (`.github/workflows/update.yml`) runs `scripts/update/pin-versions.sh`
 git pull --ff-only && nix-up
 ```
 
+CI also tracks dependencies that could move to `nixpkgs` or a binary cache in the `chore: check-nixpkgs report` issue (`scripts/update/check-nixpkgs.sh`).
+
 Updating off-schedule: run `bash scripts/update/pin-versions.sh` from the repo root, then `nix flake update`.
 
 ## Nixpkgs revisions and caches
